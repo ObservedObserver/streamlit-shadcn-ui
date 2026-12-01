@@ -65,6 +65,14 @@ permissions, persistence and actual record mutation. Action-bearing tables
 cannot be placed inside `st.form`; state-only selection tables can use its
 normal deferred submission behavior.
 
+To edit a record, use `result.action.row_id` to look up its saved values and
+pass a fresh `open_request` ID to an Elements Sheet on that action's run.
+Use `None` on later runs so returning to the page does not replay the edit.
+Keep field keys stable while validating the draft. The example opens the editor directly from the row
+menu, shows an empty-name error on the Field, and advances the record revision
+only when a valid edit changes the stored values. Reopening starts a fresh
+draft. [Records example](../../pages/DataTable.py) · [Sheet](./sheet.md)
+
 This is a standalone widget; it cannot yet be embedded inside `ui.elements`.
 The implementation uses the pinned shadcn Table, Input, Button, Checkbox and
 Dropdown Menu controls unchanged, with TanStack Table v9 behavior. It does not

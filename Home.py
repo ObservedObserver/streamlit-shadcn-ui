@@ -93,6 +93,7 @@ guide_pages = [
 ]
 
 use_case_pages = [
+    st.Page("pages/ReportSetup.py", title="Report setup", url_path="ReportSetup"),
     st.Page(
         "pages/Elements.py",
         title="V2 Elements",

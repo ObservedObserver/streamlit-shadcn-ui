@@ -11,6 +11,7 @@ import type { TableEnvelope } from "@/protocol/schema"
 
 type TableViewProps = {
   envelope: TableEnvelope
+  embedded?: boolean
 }
 
 const alignmentClasses = {
@@ -19,13 +20,14 @@ const alignmentClasses = {
   right: "text-right",
 } as const
 
-export function TableView({ envelope }: TableViewProps) {
+export function TableView({ envelope, embedded = false }: TableViewProps) {
   return (
     <div
-      className="overflow-auto rounded-lg border"
+      className={embedded ? undefined : "overflow-auto rounded-lg border"}
       data-ssui-component="table"
       data-testid="ssui-v2-table"
       style={{
+        overflow: embedded && envelope.props.maxHeight !== null ? "auto" : undefined,
         maxHeight:
           envelope.props.maxHeight === null
             ? undefined
@@ -40,7 +42,7 @@ export function TableView({ envelope }: TableViewProps) {
           <TableRow>
             {envelope.props.columns.map((column) => (
               <TableHead
-                className={alignmentClasses[column.align]}
+                className={embedded ? undefined : alignmentClasses[column.align]}
                 key={column.key}
                 scope="col"
               >
@@ -54,7 +56,7 @@ export function TableView({ envelope }: TableViewProps) {
             <TableRow key={rowIndex}>
               {envelope.props.columns.map((column, columnIndex) => (
                 <TableCell
-                  className={alignmentClasses[column.align]}
+                  className={embedded ? undefined : alignmentClasses[column.align]}
                   key={`${rowIndex}-${column.key}`}
                 >
                   {row[columnIndex] === null

@@ -37,18 +37,19 @@ function renderInShell(element: ReactElement) {
   const appRoot = document.createElement("div")
   const overlayRoot = document.createElement("div")
   shadowRoot.append(appRoot, overlayRoot)
-  const view = render(
+  const wrap = (child: ReactElement) => (
     <ComponentShell
       overlayRoot={overlayRoot}
       parentElement={shadowRoot}
       resetKey="p0-foundations"
     >
-      {element}
-    </ComponentShell>,
-    { container: appRoot }
+      {child}
+    </ComponentShell>
   )
+  const view = render(wrap(element), { container: appRoot })
   return {
     ...view,
+    rerender: (child: ReactElement) => view.rerender(wrap(child)),
     root: within(shadowRoot as unknown as HTMLElement),
     shadowRoot,
   }
@@ -454,12 +455,12 @@ describe("P0 Elements renderers", () => {
 
 
 describe("Sheet composition", () => {
-  function sheetEnvelope(): ElementsEnvelope {
+  function sheetEnvelope(props: Record<string, unknown> = {}): ElementsEnvelope {
     const base = p0ElementsEnvelope()
     const dialog = base.props.nodes.find((node) => node.type === "dialog")!
     // The serialized Sheet structure mirrors Dialog with an explicit side.
     const raw = JSON.parse(JSON.stringify(dialog).replaceAll("dialog", "sheet"))
-    raw.props.side = "left"
+    raw.props = { ...raw.props, side: "left", ...props }
     const parsed = parseEnvelope({ ...base, props: { nodes: [raw] },
       state: { ...base.state, value: { nodes: {}, sequence: 0 } } })
     if (!parsed.ok || parsed.envelope.kind !== "elements") throw new Error("Invalid Sheet")
@@ -474,6 +475,39 @@ describe("Sheet composition", () => {
     raw.props.nodes[0].props.side = "right"
     raw.props.nodes[0].children[1].type = "dialog_footer"
     expect(parseEnvelope(raw).ok).toBe(false)
+  })
+
+  it("consumes each open request once while mounted", async () => {
+    const setStateValue = vi.fn()
+    const setTriggerValue = vi.fn()
+    const sheet = (request: string | null, disabled = false) => (
+      <ElementsView
+        envelope={sheetEnvelope({ openRequest: request, triggerLabel: null, disabled })}
+        setStateValue={setStateValue}
+        setTriggerValue={setTriggerValue}
+      />
+    )
+    const view = renderInShell(sheet("first"))
+    expect(view.shadowRoot.querySelector("[data-slot=sheet-trigger]")).toBeNull()
+    const user = userEvent.setup()
+    await user.click(await view.root.findByRole("button", { name: "Close" }))
+    await waitFor(() => expect(view.root.queryByRole("dialog")).toBeNull())
+    view.rerender(sheet(null))
+    view.rerender(sheet("first"))
+    expect(view.root.queryByRole("dialog")).toBeNull()
+    view.rerender(sheet("disabled", true))
+    view.rerender(sheet("disabled"))
+    expect(view.root.queryByRole("dialog")).toBeNull()
+    view.rerender(sheet("second"))
+    await view.root.findByRole("dialog")
+    expect(setStateValue).not.toHaveBeenCalled()
+    expect(setTriggerValue).not.toHaveBeenCalled()
+  })
+
+  it("rejects empty or non-string open requests", () => {
+    for (const openRequest of ["", true, 1]) {
+      expect(() => sheetEnvelope({ openRequest })).toThrow("Invalid Sheet")
+    }
   })
 
   it("uses the shared overlay and releases modal effects on unmount", async () => {

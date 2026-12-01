@@ -293,11 +293,32 @@ def _chart(
     horizontal: bool = False,
     donut: bool = False,
 ) -> None:
-    segmented = chart_type in {"pie", "radial"}
     if width != "stretch" and (
         isinstance(width, bool) or not isinstance(width, int) or width <= 0
     ):
         raise ValueError('Chart width must be "stretch" or a positive integer.')
+    props = _chart_props(
+        chart_type, data, x, y, title, description, show_legend, show_tooltip,
+        stacked=stacked, horizontal=horizontal, donut=donut,
+    )
+    mount_stateless(key=key, kind="chart", width=width, props=props)
+
+
+def _chart_props(
+    chart_type: str,
+    data: Any,
+    x: Optional[str],
+    y: Series,
+    title: Optional[str],
+    description: Optional[str],
+    show_legend: Optional[bool],
+    show_tooltip: bool,
+    *,
+    stacked: bool = False,
+    horizontal: bool = False,
+    donut: bool = False,
+) -> dict[str, Any]:
+    segmented = chart_type in {"pie", "radial"}
     if segmented and y is not None and not isinstance(y, str):
         raise TypeError("values must name one numeric field.")
     rows = _records(data)
@@ -348,22 +369,17 @@ def _chart(
             }
             for i, row in enumerate(numbers)
         ]
-    mount_stateless(
-        key=key,
-        kind="chart",
-        width=width,
-        props={
-            "chartType": chart_type,
-            "data": normalized,
-            "series": series,
-            "title": optional_text(title, "title"),
-            "description": optional_text(description, "description"),
-            "showLegend": len(series) > 1
-            if show_legend is None
-            else boolean(show_legend, "show_legend"),
-            "showTooltip": boolean(show_tooltip, "show_tooltip"),
-            "stacked": boolean(stacked, "stacked"),
-            "horizontal": boolean(horizontal, "horizontal"),
-            "donut": boolean(donut, "donut"),
-        },
-    )
+    return {
+        "chartType": chart_type,
+        "data": normalized,
+        "series": series,
+        "title": optional_text(title, "title"),
+        "description": optional_text(description, "description"),
+        "showLegend": len(series) > 1
+        if show_legend is None
+        else boolean(show_legend, "show_legend"),
+        "showTooltip": boolean(show_tooltip, "show_tooltip"),
+        "stacked": boolean(stacked, "stacked"),
+        "horizontal": boolean(horizontal, "horizontal"),
+        "donut": boolean(donut, "donut"),
+    }

@@ -43,6 +43,8 @@ from .widgets._common import (
     token_for_value,
     utf16_length,
 )
+from .widgets.chart import Series, _chart_props
+from .widgets.table import Columns, _table_props
 from .widgets.number_input import _number_input_config
 from .widgets.combobox import _combobox_config
 from .widgets.input_group import _input_group_props
@@ -671,17 +673,22 @@ class ElementsBuilder:
         *,
         key: Optional[str] = None,
         description: Optional[str] = None,
-        trigger_label: str = "Open sheet",
+        trigger_label: Optional[str] = "Open sheet",
         trigger_variant: str = "outline",
         trigger_size: str = "default",
         disabled: bool = False,
         show_close_button: bool = True,
         side: str = "right",
+        open_request: Optional[str] = None,
     ) -> _ContainerContext:
+        open_request = optional_text(open_request, "open_request")
+        if open_request == "":
+            raise ValueError("open_request must be a nonempty string or None.")
         return self._container(
             "sheet",
             key,
             {
+                "openRequest": open_request,
                 "side": enum_value(side, {"top", "right", "bottom", "left"}, "side"),
                 "description": (
                     None
@@ -694,7 +701,7 @@ class ElementsBuilder:
                     "show_close_button",
                 ),
                 "title": validate_text(title, "title"),
-                "triggerLabel": validate_text(
+                "triggerLabel": optional_text(
                     trigger_label,
                     "trigger_label",
                 ),
@@ -946,6 +953,130 @@ class ElementsBuilder:
                 "language": validate_text(language, "language"),
             },
         )
+
+    def table(
+        self,
+        data: Any,
+        columns: Columns = None,
+        *,
+        key: Optional[str] = None,
+        caption: Optional[str] = None,
+        max_height: Optional[int] = None,
+    ) -> None:
+        """Display a static table using the preset's native column alignment."""
+        props = _table_props(data, columns, caption, max_height)
+        if any(column["align"] != "left" for column in props["columns"]):
+            raise ValueError("Elements tables use the default column alignment.")
+        self._leaf("table", key, props)
+
+    def line_chart(
+        self,
+        data: Any,
+        x: Optional[str] = None,
+        y: Series = None,
+        *,
+        title: Optional[str] = None,
+        description: Optional[str] = None,
+        show_legend: Optional[bool] = None,
+        show_tooltip: bool = True,
+        key: Optional[str] = None,
+    ) -> None:
+        props = _chart_props(
+            "line", data, x, y, title, description, show_legend, show_tooltip,
+        )
+        self._leaf("chart", key, props)
+
+    def area_chart(
+        self,
+        data: Any,
+        x: Optional[str] = None,
+        y: Series = None,
+        *,
+        stacked: bool = False,
+        title: Optional[str] = None,
+        description: Optional[str] = None,
+        show_legend: Optional[bool] = None,
+        show_tooltip: bool = True,
+        key: Optional[str] = None,
+    ) -> None:
+        props = _chart_props(
+            "area", data, x, y, title, description, show_legend, show_tooltip,
+            stacked=stacked,
+        )
+        self._leaf("chart", key, props)
+
+    def bar_chart(
+        self,
+        data: Any,
+        x: Optional[str] = None,
+        y: Series = None,
+        *,
+        stacked: bool = False,
+        horizontal: bool = False,
+        title: Optional[str] = None,
+        description: Optional[str] = None,
+        show_legend: Optional[bool] = None,
+        show_tooltip: bool = True,
+        key: Optional[str] = None,
+    ) -> None:
+        props = _chart_props(
+            "bar", data, x, y, title, description, show_legend, show_tooltip,
+            stacked=stacked, horizontal=horizontal,
+        )
+        self._leaf("chart", key, props)
+
+    def pie_chart(
+        self,
+        data: Any,
+        names: Optional[str] = None,
+        values: Optional[str] = None,
+        *,
+        donut: bool = False,
+        title: Optional[str] = None,
+        description: Optional[str] = None,
+        show_legend: Optional[bool] = None,
+        show_tooltip: bool = True,
+        key: Optional[str] = None,
+    ) -> None:
+        props = _chart_props(
+            "pie", data, names, values, title, description, show_legend, show_tooltip,
+            donut=donut,
+        )
+        self._leaf("chart", key, props)
+
+    def radar_chart(
+        self,
+        data: Any,
+        x: Optional[str] = None,
+        y: Series = None,
+        *,
+        title: Optional[str] = None,
+        description: Optional[str] = None,
+        show_legend: Optional[bool] = None,
+        show_tooltip: bool = True,
+        key: Optional[str] = None,
+    ) -> None:
+        props = _chart_props(
+            "radar", data, x, y, title, description, show_legend, show_tooltip,
+        )
+        self._leaf("chart", key, props)
+
+    def radial_chart(
+        self,
+        data: Any,
+        names: Optional[str] = None,
+        values: Optional[str] = None,
+        *,
+        title: Optional[str] = None,
+        description: Optional[str] = None,
+        show_legend: Optional[bool] = None,
+        show_tooltip: bool = True,
+        key: Optional[str] = None,
+    ) -> None:
+        props = _chart_props(
+            "radial", data, names, values, title, description, show_legend, show_tooltip,
+        )
+        self._leaf("chart", key, props)
 
     def badge(
         self,
@@ -1668,7 +1799,7 @@ class ElementsBuilder:
         props: Mapping[str, Any],
     ) -> _Node:
         self._require_active()
-        if sum(1 for _ in self._walk_nodes()) >= _MAX_NODES:
+        if len(self._node_ids) >= _MAX_NODES:
             raise ValueError("An Elements tree cannot exceed 1,000 nodes.")
         frame = self._frames[-1]
         if key is not None:
@@ -1687,7 +1818,6 @@ class ElementsBuilder:
             raise ValueError(
                 "Duplicate sibling element key %r." % local_key
             )
-        frame.sibling_keys.add(local_key)
         id_base = (
             frame.path
             if key is not None or frame.node is None
@@ -1710,7 +1840,6 @@ class ElementsBuilder:
                 )
             if any(child.node_type == node_type for child in frame.node.children):
                 raise ValueError("A card cannot contain duplicate %s slots." % node_type)
-        self._node_ids.add(node_id)
         if len(self._frames) > _MAX_DEPTH:
             raise ValueError("An Elements tree cannot exceed 32 levels.")
         node = _Node(
@@ -1718,18 +1847,13 @@ class ElementsBuilder:
             node_type=node_type,
             props=dict(props),
         )
+        self._node_ids.add(node_id)
+        frame.sibling_keys.add(local_key)
         if frame.node is None:
             self._roots.append(node)
         else:
             frame.node.children.append(node)
         return node
-
-    def _walk_nodes(self):
-        pending = list(self._roots)
-        while pending:
-            node = pending.pop()
-            yield node
-            pending.extend(node.children)
 
     def _push(self, frame: _Frame) -> None:
         self._require_active()

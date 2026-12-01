@@ -78,6 +78,25 @@ class DataTableTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             self.call([{"id": True}])
 
+    def test_limits_rows_before_materializing_the_input(self):
+        rows = iter({"id": i} for i in range(1500))
+        with self.assertRaisesRegex(ValueError, "up to 1,000 rows"):
+            self.call(rows)
+        self.assertEqual(next(rows)["id"], 1001)
+
+        _, captured = self.call(({"id": i} for i in range(1000)))
+        self.assertEqual(len(captured["data"]["props"]["rows"]), 1000)
+
+        class OversizedFrame:
+            def __len__(self):
+                return 1001
+
+            def to_dict(self, orient):
+                raise AssertionError("Oversized DataFrame was converted to records")
+
+        with self.assertRaisesRegex(ValueError, "up to 1,000 rows"):
+            self.call(OversizedFrame())
+
     def test_prunes_removed_selection_without_losing_survivors(self):
         entry = {"server_revision": 0}
         captured = {}

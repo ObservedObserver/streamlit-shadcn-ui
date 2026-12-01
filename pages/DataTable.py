@@ -21,32 +21,47 @@ result = ui.data_table(
     actions=[{"id": "edit", "label": "Edit details"}],
 )
 if result.action:
-    st.session_state.data_table_demo_active = result.action.row_id
-st.write("Selected records:", result.selected_ids)
-active = st.session_state.get("data_table_demo_active")
-record = next((row for row in records if row["id"] == active), None)
+    previous = st.session_state.get("data_table_demo_editor", {})
+    st.session_state.data_table_demo_editor = {
+        "row_id": result.action.row_id,
+        "request": previous.get("request", 0) + 1,
+        "name_error": None,
+    }
+st.write("Selected records: " + (", ".join(result.selected_ids) or "none"))
+editor = st.session_state.get("data_table_demo_editor", {})
+record = next((row for row in records if row["id"] == editor.get("row_id")), None)
 if record:
-    st.write("Record to edit:", record["name"])
-    with ui.elements(key=f"record-editor-{record['id']}") as el:
+    request = str(editor["request"])
+    revision = record.get("revision", 0)
+    with ui.elements(key="record-editor") as el:
         with el.sheet(
             "Edit record",
             key="details",
-            trigger_label="Open record editor",
-            description="Save writes this example's session data.",
+            trigger_label=None,
+            open_request=request if result.action else None,
+            description=f"Editing {record['id']} in this session. Revision {revision}.",
         ):
-            with el.field("Name"):
+            # Each edit starts with the saved values, including after cancellation.
+            with el.field("Name", key=f"name-{request}", error=editor["name_error"]):
                 name = el.input("Name", record["name"], key="name")
-            with el.field("Status"):
+            with el.field("Status", key=f"status-{request}"):
                 status = el.select(
                     "Status", ["Draft", "Ready"], value=record["status"], key="status"
                 )
-            with el.sheet_footer():
+            with el.sheet_footer(key=f"actions-{request}"):
                 save = el.button("Save record", key="save")
-                el.sheet_close_button("Close", key="close")
+                el.sheet_close_button("Cancel", key="cancel")
     if save.clicked:
-        record["name"] = name.value
-        record["status"] = status.value
-        st.rerun()
+        proposed_name = name.value.strip()
+        error = None if proposed_name else "Enter a record name."
+        changed = (proposed_name, status.value) != (record["name"], record["status"])
+        if error is None and changed:
+            record.update(name=proposed_name, status=status.value, revision=revision + 1)
+            editor["name_error"] = None
+            st.rerun()
+        if error != editor["name_error"]:
+            editor["name_error"] = error
+            st.rerun()
 
 st.markdown(
     (Path(__file__).resolve().parents[1] / "docs/components/data_table.md").read_text()

@@ -45,7 +45,7 @@ against a target.
 | `horizontal` | Bar | `False` |
 | `donut` | Pie | `False` |
 | `key` | All charts | Automatic; use a stable key for data updates |
-| `width` | All charts | `"stretch"`, or a positive pixel width |
+| `width` | Standalone charts | `"stretch"`, or a positive pixel width |
 
 Charts support up to 1,000 rows and five series. Pie and radial support up to
 five segments, matching the pinned shadcn palette. Filter or aggregate larger
@@ -61,5 +61,28 @@ complete non-negative values and at least one positive value.
 The API uses the generated chart container's responsive aspect ratio. There
 are no height, CSS, color, formatter, click callback, or raw Recharts options.
 All functions return `None`. For access to every value without hovering,
-render the same records with `ui.table`. Charts are standalone components and
-are not currently available inside `ui.elements`.
+render the same records with `ui.table` or `el.table`.
+
+All six functions are also available on an Elements builder. Their data and
+chart options match the standalone functions. The parent layout supplies
+the width. A chart in a hidden Elements panel mounts when the panel opens
+so its responsive container can measure the available space.
+
+```python
+import streamlit_shadcn_ui as ui
+
+visits = [
+    {"month": "Jan", "desktop": 186, "mobile": 80},
+    {"month": "Feb", "desktop": 305, "mobile": 200},
+]
+with ui.elements(key="visits") as el:
+    with el.tabs(key="report", label="Visits"):
+        with el.tab("summary", "Summary"):
+            el.line_chart(visits, "month", ["desktop", "mobile"], title="Visits")
+        with el.tab("details", "Details"):
+            el.table(visits, caption="Monthly visits")
+```
+
+Python builds both panels on each rerun. Their data counts toward the
+Elements root's combined 2 MiB limit. Hovering over a chart and switching
+between these tabs stay in the browser.

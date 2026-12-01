@@ -12,7 +12,7 @@ an Elements container. Native `st.*` commands cannot be inserted into that tree.
 | Scroll Area | Yes, string items | `scroll_area` | Supported Elements children; scrolling stays local |
 | Card | Yes | Card header/content/footer slots | Layout only |
 | Dialog | No separate widget | Dialog/footer/close button | Local open state; close button emits an action |
-| Sheet | No separate widget | Sheet/footer/close button | Local open state, four sides, shared modal ownership; close button emits an action |
+| Sheet | No separate widget | Sheet/footer/close button | Local trigger or a one-shot Python open request, four sides, shared modal ownership. Close button emits an action |
 | Button Group | No separate widget | Nested groups, buttons, separator, text | Child button actions |
 | Field | No separate widget | Field set/group/field/separator | One supported input per Field; input state and errors |
 | Empty | No separate widget | Header/media/title/description/content | Supported slots; actions in content |
@@ -24,7 +24,7 @@ an Elements container. Native `st.*` commands cannot be inserted into that tree.
 | Avatar | Yes | `avatar` | Display only, with image-failure fallback |
 | Spinner | No separate widget | Yes | Display/status only |
 | Heading, Text, Code, Image | No matching standalone library API | Yes | Display only; Code is plain code text |
-| Table, six Chart families | Yes | Not yet | Standalone display; no Elements child slots |
+| Table, six Chart families | Yes | `table`, `line_chart`, `area_chart`, `bar_chart`, `pie_chart`, `radar_chart`, `radial_chart` | Display only; parent sets width, panel visibility controls chart mounting, the full tree shares one 2 MiB budget |
 | Data Table | Yes | Deferred | Local sorting, search, paging and visibility; revisioned row selection and one-shot row actions |
 | Skeleton, Calendar, Date Picker, Input OTP, Toggle, Toggle Group, Pagination, Breadcrumb, Alert, Alert Dialog, Dropdown Menu, Popover, Hover Card, Aspect Ratio | Yes | Not exposed by the public builder | Standalone contracts apply |
 
