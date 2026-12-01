@@ -184,11 +184,10 @@ Use Node 22.20.0 and the pnpm version pinned in the frontend manifest.
 python3 -m unittest discover -s tests/v2
 ```
 
-The [Components workflow](.github/workflows/components.yml) runs on pull
-requests and pushes to `main`. It tests Python on the minimum Streamlit 1.60
-host and on Streamlit 1.61.1. It also rebuilds the checked-in frontend, checks
-the wheel and source archive, and exercises the record editor, chart and table
-tabs, and two-step report setup in Chromium.
+Pull requests and pushes to `main` run Python tests on Streamlit 1.60.0 and
+1.61.1. CI also rebuilds the checked-in frontend, checks the wheel and source
+archive, and exercises the record editor, chart and table tabs, and two-step
+report setup in Chromium. See the [Components workflow](.github/workflows/components.yml).
 
 The Python implementation lives in `streamlit_shadcn_ui/v2`, generated and
 adapted frontend source in `streamlit_shadcn_ui/frontend_v2`, and release

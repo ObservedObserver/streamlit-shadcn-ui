@@ -15,6 +15,10 @@
 - Pull requests and pushes to main run Python and frontend checks and exercise
   the record editor in Chromium.
 
+Local acceptance covered 116 Python tests, 150 frontend tests, and 66
+browser cases across Chromium, Firefox, and WebKit. All 56 documentation
+pages ran against a development wheel installed outside the checkout.
+
 ## 1.5.0 - 2026-11-07
 
 ### Added
