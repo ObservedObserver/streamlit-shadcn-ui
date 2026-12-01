@@ -84,7 +84,7 @@ without changing the returned value.
   choice, and action nodes
 - Charts: `line_chart`, `area_chart`, `bar_chart`, `pie_chart`, `radar_chart`,
   `radial_chart` accept records or DataFrames with native shadcn tooltips and
-  legends. See [Charts](docs/components/charts.md) for options and data limits.
+  legends. The [Charts guide](docs/components/charts.md) includes data limits.
 
 ```python
 with ui.elements(key="settings") as el:
@@ -111,6 +111,10 @@ Data Table with a Sheet editor and saves edits back to the table. Data Table
 supports up to 1,000 local rows and remains a standalone widget. See the
 [composition matrix](docs/elements-support-matrix.md) for widget and Elements
 support.
+Current source adds `open_request` to Sheet and supports static tables and
+all six chart families inside Elements. These additions are available from
+source ahead of the next PyPI release. See the [summary and detail tabs](pages/Charts.py)
+and the [record editor](pages/DataTable.py) for working examples.
 Release changes are recorded in the [changelog](CHANGELOG.md) and the
 [1.5.0 release notes](docs/releases/1.5.0.md).
 
@@ -179,6 +183,11 @@ Use Node 22.20.0 and the pnpm version pinned in the frontend manifest.
 ./scripts/verify_v2_release_source.sh
 python3 -m unittest discover -s tests/v2
 ```
+
+Pull requests and pushes to `main` run Python tests on Streamlit 1.60.0 and
+1.61.1. CI also rebuilds the checked-in frontend, checks the wheel and source
+archive, and exercises the record editor, chart and table tabs, and two-step
+report setup in Chromium. See the [Components workflow](.github/workflows/components.yml).
 
 The Python implementation lives in `streamlit_shadcn_ui/v2`, generated and
 adapted frontend source in `streamlit_shadcn_ui/frontend_v2`, and release

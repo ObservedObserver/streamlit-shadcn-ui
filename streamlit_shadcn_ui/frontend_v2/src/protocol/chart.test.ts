@@ -138,3 +138,25 @@ describe("chart protocol", () => {
     expect(parseEnvelope(pie).ok).toBe(false)
   })
 })
+
+it("Elements display leaves use the chart and table validators", () => {
+  const chart = chartEnvelope()
+  const table = {
+    columns: [{ key: "month", label: "Month", align: "left" }],
+    rows: [["Jan"]], caption: "Visits", maxHeight: null
+  }
+  const root = {
+    protocolVersion: 1, kind: "elements",
+    state: { kind: "elements", clientRevision: 0, serverRevision: 0, value: { nodes: {}, sequence: 0 } },
+    props: { nodes: [
+      { id: "summary", type: "chart", props: chart.props, children: [] },
+      { id: "details", type: "table", props: table, children: [] }
+    ] }
+  }
+  expect(parseEnvelope(root).ok).toBe(true)
+  table.columns[0]!.align = "center"
+  expect(parseEnvelope(root).ok).toBe(false)
+  table.columns[0]!.align = "left"
+  chart.props.series[0]!.key = "invalid"
+  expect(parseEnvelope(root).ok).toBe(false)
+})

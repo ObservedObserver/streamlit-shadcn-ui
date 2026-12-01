@@ -1,5 +1,7 @@
 import {
   Fragment,
+  createContext,
+  useContext,
   memo,
   useCallback,
   useEffect,
@@ -16,6 +18,8 @@ import { AspectRatioView } from "@/components/streamlit/aspect-ratio"
 import { BadgeView } from "@/components/streamlit/badge"
 import { ButtonView } from "@/components/streamlit/button"
 import { ButtonControl } from "@/components/streamlit/button"
+import { ChartView } from "@/components/streamlit/chart"
+import { TableView } from "@/components/streamlit/table"
 import { CheckboxView } from "@/components/streamlit/checkbox"
 import { CheckboxControl } from "@/components/streamlit/checkbox"
 import {
@@ -131,6 +135,7 @@ import {
 } from "@/platform/modal-layer"
 import { useRevisionedState } from "@/protocol/reconciliation"
 import type {
+  ChartEnvelope,
   ElementsEnvelope,
   ElementsGap,
   ElementsLeafNode,
@@ -210,6 +215,13 @@ type FieldBinding = {
   controlId: string
   describedBy?: string
   invalid: boolean
+}
+
+const PanelVisible = createContext(true)
+
+function EmbeddedChart({ envelope }: { envelope: ChartEnvelope }) {
+  // A hidden Base UI panel has no dimensions for the responsive chart.
+  return useContext(PanelVisible) ? <ChartView envelope={envelope} /> : null
 }
 
 function renderLeaf(
@@ -311,6 +323,10 @@ function renderLeaf(
           setTriggerValue={setTriggerValue}
         />
       )
+    case "chart":
+      return <EmbeddedChart envelope={node.envelope} />
+    case "table":
+      return <TableView envelope={node.envelope} embedded />
     case "badge":
       return <BadgeView envelope={node.envelope} />
     case "progress":
@@ -501,12 +517,14 @@ function DialogNodeView({
               <DialogDescription>{node.props.description}</DialogDescription>
             )}
           </DialogHeader>
-          {body.map((child) => (
-            <Fragment key={child.id}>
-              {renderNode(child, setNodeState, enqueueEvent)}
-            </Fragment>
-          ))}
-          {footer && renderNode(footer, setNodeState, enqueueEvent)}
+          <PanelVisible.Provider value={active}>
+            {body.map((child) => (
+              <Fragment key={child.id}>
+                {renderNode(child, setNodeState, enqueueEvent)}
+              </Fragment>
+            ))}
+            {footer && renderNode(footer, setNodeState, enqueueEvent)}
+          </PanelVisible.Provider>
         </DialogContent>
       </Dialog>
     </div>
@@ -525,6 +543,15 @@ function SheetNodeView({
   const [requested, setRequested] = useState(false)
   const modalBoundary = useRef<HTMLDivElement>(null)
   const returnFocus = useRef<HTMLElement | null>(null)
+  const lastOpenRequest = useRef<string | null>(null)
+
+  useLayoutEffect(() => {
+    const request = node.props.openRequest
+    if (request !== null && request !== lastOpenRequest.current) {
+      lastOpenRequest.current = request
+      if (!node.props.disabled) setRequested(true)
+    }
+  }, [node.props.openRequest, node.props.disabled])
 
   useLayoutEffect(() => {
     if (requested) returnFocus.current = preferredReturnFocusElement()
@@ -545,17 +572,19 @@ function SheetNodeView({
         onOpenChange={(open) => setRequested(open)}
         open={active}
       >
-        <SheetTrigger
-          render={
-            <Button
-              disabled={node.props.disabled}
-              size={node.props.triggerSize}
-              variant={node.props.triggerVariant}
-            />
-          }
-        >
-          {node.props.triggerLabel}
-        </SheetTrigger>
+        {node.props.triggerLabel !== null && (
+          <SheetTrigger
+            render={
+              <Button
+                disabled={node.props.disabled}
+                size={node.props.triggerSize}
+                variant={node.props.triggerVariant}
+              />
+            }
+          >
+            {node.props.triggerLabel}
+          </SheetTrigger>
+        )}
         <SheetContent
           finalFocus={() =>
             returnFocus.current?.isConnected ? returnFocus.current : true
@@ -569,12 +598,14 @@ function SheetNodeView({
               <SheetDescription>{node.props.description}</SheetDescription>
             )}
           </SheetHeader>
-          {body.map((child) => (
-            <Fragment key={child.id}>
-              {renderNode(child, setNodeState, enqueueEvent)}
-            </Fragment>
-          ))}
-          {footer && renderNode(footer, setNodeState, enqueueEvent)}
+          <PanelVisible.Provider value={active}>
+            {body.map((child) => (
+              <Fragment key={child.id}>
+                {renderNode(child, setNodeState, enqueueEvent)}
+              </Fragment>
+            ))}
+            {footer && renderNode(footer, setNodeState, enqueueEvent)}
+          </PanelVisible.Provider>
         </SheetContent>
       </Sheet>
     </div>
@@ -708,12 +739,16 @@ function InteractiveContainer({
       ? node.props.defaultOpen
       : node.props.defaultValue
   )
-  const children = (child: ElementsNode) =>
-    child.children.map((item) => (
-      <Fragment key={item.id}>
-        {renderNode(item, setNodeState, enqueueEvent)}
-      </Fragment>
-    ))
+  const parentVisible = useContext(PanelVisible)
+  const children = (child: ElementsNode, visible: boolean) => (
+    <PanelVisible.Provider value={parentVisible && visible}>
+      {child.children.map((item) => (
+        <Fragment key={item.id}>
+          {renderNode(item, setNodeState, enqueueEvent)}
+        </Fragment>
+      ))}
+    </PanelVisible.Provider>
+  )
   if (node.type === "tabs") {
     const tabs = node.children as Extract<
       ElementsNode,
@@ -741,7 +776,7 @@ function InteractiveContainer({
         </TabsList>
         {tabs.map((tab) => (
           <TabsContent key={tab.id} value={tab.props.value} keepMounted>
-            {children(tab)}
+            {children(tab, selected === tab.props.value)}
           </TabsContent>
         ))}
       </Tabs>
@@ -771,7 +806,9 @@ function InteractiveContainer({
             disabled={item.props.disabled}
           >
             <AccordionTrigger>{item.props.label}</AccordionTrigger>
-            <AccordionContent keepMounted>{children(item)}</AccordionContent>
+            <AccordionContent keepMounted>
+              {children(item, selected.includes(item.props.value))}
+            </AccordionContent>
           </AccordionItem>
         ))}
       </Accordion>
@@ -793,7 +830,9 @@ function InteractiveContainer({
       >
         {node.props.title}
       </CollapsibleTrigger>
-      <CollapsibleContent keepMounted>{children(node)}</CollapsibleContent>
+      <CollapsibleContent keepMounted>
+        {children(node, value === true)}
+      </CollapsibleContent>
     </Collapsible>
   )
 }

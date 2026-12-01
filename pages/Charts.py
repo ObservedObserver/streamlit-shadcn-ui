@@ -25,6 +25,13 @@ devices = [
 ]
 series = {"desktop": "Desktop", "mobile": "Mobile"}
 
+with ui.elements(key="visitor-report") as el:
+    with el.tabs(key="report", label="Visitor report"):
+        with el.tab("summary", "Summary"):
+            el.line_chart(visitors, "month", series, title="Monthly visitors")
+        with el.tab("details", "Details"):
+            el.table(visitors, caption="Monthly visits by device")
+
 ui.line_chart(visitors, "month", series, title="Line chart", key="docs-line")
 st.code('ui.line_chart(visitors, "month", {"desktop": "Desktop", "mobile": "Mobile"})')
 ui.area_chart(

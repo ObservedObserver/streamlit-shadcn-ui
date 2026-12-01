@@ -24,10 +24,23 @@ with ui.elements(key="profile") as el:
 st.write(name.value, save.clicked, done.clicked)
 ```
 
-Opening, Escape, outside dismissal, and closing stay in the browser. A normal
-footer button emits an action and keeps the panel open across its Python rerun.
-`sheet_close_button` closes before emitting its action. Application code owns
-saving and validation; closing does not imply saving or rolling back values.
+The trigger opens the Sheet in the browser. Escape and outside clicks dismiss
+it there. A normal footer button emits an action and keeps the panel open
+across its Python rerun. `sheet_close_button` closes before emitting its
+action. Application code owns saving, validation, and discarding drafts.
+
+Python can open the panel by passing a nonempty string as `open_request`.
+A new request opens the Sheet on mount or during a later rerun. A mounted
+Sheet remembers its last request after dismissal, including while Python passes
+`None`. Use a fresh ID for each edit, even when reopening the same record.
+Removing or re-keying the Sheet starts a new mount. A disabled Sheet ignores
+requests it receives while disabled.
+
+Pass `trigger_label=None` when a separate control, such as a table's row
+menu, opens the Sheet. The records example uses the request ID in the field
+keys so reopening an editor starts with the saved values. Closing the panel
+returns keyboard focus to the originating control when it is still present.
+[Records example](../../pages/DataTable.py)
 
 The trigger accepts the existing Button `trigger_variant` and `trigger_size`
 options and `disabled`. `show_close_button=False` hides the built-in close button;
@@ -44,9 +57,8 @@ The footer accepts Button, Link Button, and `sheet_close_button` nodes. Native
 `st.*` elements cannot be children. Like Dialog, action-bearing Sheet trees
 cannot be placed inside `st.form`.
 
-Long content should use a bounded Scroll Area inside the panel once that
-Elements container is available. Sheet itself retains the upstream layout and
-does not add an adapter-specific scrolling region. When independent modal requests overlap, the newest modal becomes active and
+For long content, put a bounded Elements Scroll Area inside the panel.
+When independent modal requests overlap, the newest modal becomes active and
 the previous one resumes after it closes. Only one modal is active at a time.
 
 RTL direction and keyboard focus are supported, but the pinned preset has

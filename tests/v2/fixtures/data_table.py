@@ -3,8 +3,9 @@ import streamlit_shadcn_ui as ui
 
 if st.query_params.get("example") == "1":
     from pathlib import Path
-    example = Path(__file__).resolve().parents[3] / "pages/DataTable.py"
-    exec(compile(example.read_text(), str(example), "exec"), {"__file__": str(example)})
+    if st.checkbox("Show record manager", value=True):
+        example = Path(__file__).resolve().parents[3] / "pages/DataTable.py"
+        exec(compile(example.read_text(), str(example), "exec"), {"__file__": str(example)})
     st.stop()
 
 st.header("Data Table acceptance")

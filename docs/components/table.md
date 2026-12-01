@@ -23,3 +23,16 @@ ui.table(
 )
 
 ```
+
+### Static tables in Elements
+
+Call `el.table(data, columns=..., caption=..., max_height=..., key=...)`
+inside a tab, a Card content slot, or another Elements layout. It uses
+the pinned Table's native column alignment. Use column mappings or
+`ui.TableColumn` to select and label fields. An explicit center or right
+alignment raises a validation error in Elements. The enclosing layout
+supplies width. Static tables accept up to 10,000 rows and 10,000 columns.
+Their data shares the root's 2 MiB payload limit with its other nodes. See the [two-tab chart and table example](./charts.md).
+
+For sorting, selection, and row actions, use the standalone
+[Data Table](./data_table.md).

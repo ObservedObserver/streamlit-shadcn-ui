@@ -36,6 +36,18 @@ def prepared_state(node_defaults):
 
 
 class ElementsBuilderTests(unittest.TestCase):
+    def test_node_budget_counts_only_appended_nodes_including_containers(self):
+        with patch.object(ui.ElementsBuilder, "_render"):
+            with ui.elements(key="budget") as el:
+                with el.card(key="card"):
+                    with self.assertRaisesRegex(RuntimeError, "card"):
+                        el.text("Invalid direct child", key="content")
+                    with el.card_content(key="content"):
+                        for i in range(998):
+                            el.text(str(i))
+                with self.assertRaisesRegex(ValueError, "1,000 nodes"):
+                    el.text("Over the limit")
+
     def test_public_elements_surface_is_frozen_for_1_1(self) -> None:
         root_parameters = inspect.signature(ui.elements).parameters
         self.assertEqual(list(root_parameters), ["key", "width"])
@@ -60,6 +72,13 @@ class ElementsBuilderTests(unittest.TestCase):
         self.assertEqual(
             public_methods,
             {
+                "line_chart",
+                "area_chart",
+                "bar_chart",
+                "pie_chart",
+                "radar_chart",
+                "radial_chart",
+                "table",
                 "avatar",
                 "item",
                 "item_group",
@@ -339,7 +358,7 @@ class ElementsBuilderTests(unittest.TestCase):
                           side_effect=lambda **kwargs: captured.update(kwargs) or {}):
             with ui.elements(key="sheet-tree") as el:
                 for side in ("top", "right", "bottom", "left"):
-                    with el.sheet("Details", key=side, side=side):
+                    with el.sheet("Details", key=side, side=side, open_request=side):
                         el.input("Name", "Ada", key="name")
                         with el.sheet_footer():
                             el.button("Save", key="save")
@@ -347,12 +366,20 @@ class ElementsBuilderTests(unittest.TestCase):
         roots = captured["data"]["props"]["nodes"]
         self.assertEqual([node["props"]["side"] for node in roots],
                          ["top", "right", "bottom", "left"])
+        self.assertEqual([node["props"]["openRequest"] for node in roots],
+                         ["top", "right", "bottom", "left"])
         self.assertEqual(roots[0]["children"][1]["type"], "sheet_footer")
         self.assertEqual(roots[0]["children"][1]["children"][1]["type"],
                          "sheet_close_button")
 
     def test_sheet_invalid_slots_and_side_fail_before_mount(self) -> None:
         with patch.object(elements_module, "mount") as mount:
+            with self.assertRaisesRegex(ValueError, "open_request"):
+                with ui.elements(key="empty-request") as el:
+                    el.sheet("Details", open_request="")
+            with self.assertRaisesRegex(TypeError, "open_request"):
+                with ui.elements(key="bad-request") as el:
+                    el.sheet("Details", open_request=True)
             with self.assertRaisesRegex(ValueError, "side"):
                 with ui.elements(key="bad-side") as el:
                     el.sheet("Details", side="center")

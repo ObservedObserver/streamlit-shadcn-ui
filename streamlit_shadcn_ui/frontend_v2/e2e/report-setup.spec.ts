@@ -1,0 +1,27 @@
+import { expect, test } from "@playwright/test"
+
+test("validation and back navigation retain answers until submission", async ({ page }) => {
+  await page.goto("/")
+  const name = page.getByRole("textbox", { name: "Report name" })
+  const next = page.getByRole("button", { name: "Continue" })
+  await name.fill("Q1")
+  await next.click()
+  await expect(page.getByText("Enter at least three characters.")).toBeVisible()
+  await expect(name).toHaveValue("Q1")
+
+  await name.fill("Quarterly sales")
+  await next.click()
+  const frequency = page.getByRole("combobox", { name: "Frequency" })
+  await frequency.click()
+  await page.getByRole("option", { name: "Daily" }).click()
+  await page.getByRole("button", { name: "Back" }).click()
+  await expect(name).toHaveValue("Quarterly sales")
+  await name.fill("Regional sales")
+  await next.click()
+  await expect(frequency).toContainText("Daily")
+  await page.getByRole("button", { name: "Save schedule" }).click()
+  await expect(page.getByText("Daily schedule saved for Regional sales.")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Save schedule" })).toHaveCount(0)
+  await page.getByRole("button", { name: "Edit schedule" }).click()
+  await expect(name).toHaveValue("Regional sales")
+})

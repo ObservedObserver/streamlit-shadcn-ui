@@ -653,6 +653,8 @@ export type StandaloneEnvelope =
   | DatePickerEnvelope
 
 export type ElementsLeafEnvelope =
+  | ChartEnvelope
+  | TableEnvelope
   | AvatarEnvelope
   | SelectEnvelope
   | ComboboxEnvelope
@@ -804,11 +806,12 @@ type ElementsContainerNode = {
       type: "sheet"
       props: {
         side: "top" | "right" | "bottom" | "left"
+        openRequest: string | null
         description: string | null
         disabled: boolean
         showCloseButton: boolean
         title: string
-        triggerLabel: string
+        triggerLabel: string | null
         triggerSize: ButtonSize
         triggerVariant: ButtonVariant
       }
@@ -2793,6 +2796,8 @@ const ELEMENTS_STATEFUL_KINDS = new Set<ElementsStatefulKind>([
   "switch",
 ])
 const ELEMENTS_LEAF_KINDS = new Set<ElementsLeafEnvelope["kind"]>([
+  "table",
+  "chart",
   "avatar",
   ...ELEMENTS_STATEFUL_KINDS,
   "button",
@@ -3123,6 +3128,9 @@ function parseElementsNode(
     }
     const parsed = parseKnownEnvelope(candidate)
     if (!parsed || parsed.kind === "elements" || !isElementsLeafEnvelope(parsed)) {
+      return null
+    }
+    if (parsed.kind === "table" && parsed.props.columns.some((column) => column.align !== "left")) {
       return null
     }
     const parsedState = stateFromElementsLeaf(parsed)
@@ -3547,11 +3555,14 @@ function parseElementsNode(
     }
   }
   if (type === "sheet") {
+    const openRequest = props.openRequest ?? null
     if (
       !["top", "right", "bottom", "left"].includes(props.side as string) ||
+      !isNullableBoundedText(openRequest) ||
+      openRequest === "" ||
       !isBoundedText(props.title) ||
       !isNullableBoundedText(props.description) ||
-      !isBoundedText(props.triggerLabel) ||
+      !isNullableBoundedText(props.triggerLabel) ||
       typeof props.disabled !== "boolean" ||
       typeof props.showCloseButton !== "boolean" ||
       typeof props.triggerSize !== "string" ||
@@ -3567,6 +3578,7 @@ function parseElementsNode(
       type,
       props: {
         side: props.side as "top" | "right" | "bottom" | "left",
+        openRequest,
         description: props.description,
         disabled: props.disabled,
         showCloseButton: props.showCloseButton,

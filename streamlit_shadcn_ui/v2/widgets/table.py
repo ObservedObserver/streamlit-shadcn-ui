@@ -1,19 +1,20 @@
 from __future__ import annotations
 
+from itertools import islice
 from typing import Any, Iterable, List, Mapping, Optional, Union
 
 from ._common import mount_stateless, optional_text, table_cell
-from .._protocol import validate_collection_size, validate_text
+from .._protocol import MAX_OPTIONS, validate_collection_size, validate_text
 from ..types import TableColumn
+
+Columns = Optional[Iterable[Union[TableColumn, Mapping[str, Any]]]]
 
 _ALIGNMENTS = {"left", "center", "right"}
 
 
 def table(
     data: Any,
-    columns: Optional[
-        Iterable[Union[TableColumn, Mapping[str, Any]]]
-    ] = None,
+    columns: Columns = None,
     *,
     key: Optional[str] = None,
     caption: Optional[str] = None,
@@ -22,6 +23,16 @@ def table(
 ) -> None:
     """Render bounded record data with the shadcn Table primitives."""
 
+    props = _table_props(data, columns, caption, max_height)
+    mount_stateless(key=key, kind="table", width=width, props=props)
+
+
+def _table_props(
+    data: Any,
+    columns: Columns,
+    caption: Optional[str],
+    max_height: Optional[int],
+) -> dict[str, Any]:
     records = _records(data)
     normalized_columns = _columns(records, columns)
     validate_collection_size(normalized_columns, "table columns")
@@ -34,26 +45,23 @@ def table(
         for record in records
     ]
     normalized_height = _max_height(max_height)
-    mount_stateless(
-        key=key,
-        kind="table",
-        props={
-            "columns": normalized_columns,
-            "rows": rows,
-            "caption": optional_text(caption, "caption"),
-            "maxHeight": normalized_height,
-        },
-        width=width,
-    )
+    return {
+        "columns": normalized_columns,
+        "rows": rows,
+        "caption": optional_text(caption, "caption"),
+        "maxHeight": normalized_height,
+    }
 
 
 def _records(data: Any) -> List[Mapping[str, Any]]:
     if hasattr(data, "to_dict"):
+        if hasattr(data, "__len__"):
+            validate_collection_size(data, "table rows")
         data = data.to_dict("records")
     if isinstance(data, Mapping) or isinstance(data, (str, bytes)):
         raise TypeError("table data must be an iterable of row mappings.")
     try:
-        records = list(data)
+        records = list(islice(data, MAX_OPTIONS + 1))
     except TypeError as exc:
         raise TypeError(
             "table data must be an iterable of row mappings."
@@ -65,12 +73,10 @@ def _records(data: Any) -> List[Mapping[str, Any]]:
 
 def _columns(
     records: List[Mapping[str, Any]],
-    columns: Optional[
-        Iterable[Union[TableColumn, Mapping[str, Any]]]
-    ],
+    columns: Columns,
 ) -> List[Mapping[str, str]]:
     if columns is None:
-        keys = list(records[0].keys()) if records else []
+        keys = islice(records[0], MAX_OPTIONS + 1) if records else ()
         return [
             {
                 "key": validate_text(str(key), "column key"),
@@ -82,7 +88,7 @@ def _columns(
 
     normalized = []
     seen = set()
-    for column in columns:
+    for column in islice(columns, MAX_OPTIONS + 1):
         if isinstance(column, TableColumn):
             column = {
                 "key": column.key,

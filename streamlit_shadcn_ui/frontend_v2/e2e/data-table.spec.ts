@@ -202,31 +202,72 @@ test("narrow empty results remain keyboard operable", async ({
   await page.screenshot({ path: testInfo.outputPath("data-table-mobile.png") })
 })
 
-test("records example opens details and saves edits back to the table", async ({
+test("records example saves the latest draft once and discards canceled edits", async ({
   page
 }) => {
   await page.goto("/?example=1")
   const table = page.getByTestId("ssui-v2-data-table")
-  await table
-    .getByRole("button", { name: "Actions for row alpha", exact: true })
-    .click()
-  await page
-    .getByRole("menuitem", { name: "Edit details", exact: true })
-    .click()
-  await page
-    .getByRole("button", { name: "Open record editor", exact: true })
-    .click()
-  const panel = page.getByRole("dialog", { name: "Edit record", exact: true })
-  await panel
-    .getByRole("textbox", { name: "Name", exact: true })
-    .fill("Updated Alpha")
-  await panel.getByRole("textbox", { name: "Name", exact: true }).press("Enter")
-  await panel.getByRole("button", { name: "Save record", exact: true }).click()
+  const alpha = table.getByRole("button", { name: "Actions for row alpha" })
+  const beta = table.getByRole("button", { name: "Actions for row beta" })
+  const edit = page.getByRole("menuitem", { name: "Edit details" })
+  const panel = page.getByRole("dialog", { name: "Edit record" })
+  const name = panel.getByRole("textbox", { name: "Name" })
+  const save = panel.getByRole("button", { name: "Save record" })
+
+  await alpha.click()
+  await edit.click()
+  await expect(name).toHaveValue("Alpha")
+  await name.fill(" ")
+  await save.click()
+  await expect(panel.getByText("Enter a record name.")).toBeVisible()
+  await expect(name).toHaveAttribute("aria-invalid", "true")
+  await expect(name).toHaveValue(" ")
+  await expect(table.getByText("Alpha", { exact: true })).toBeVisible()
+
+  await name.fill("Updated Alpha")
+  await save.dblclick()
   await expect(table.getByText("Updated Alpha", { exact: true })).toBeVisible()
-  await expect(panel).toBeVisible()
-  await panel
-    .getByRole("button", { name: "Close", exact: true })
-    .first()
-    .click()
+  await expect(panel.getByText("Editing alpha in this session. Revision 1.")).toBeVisible()
+  await expect(panel.getByText("Enter a record name.")).toHaveCount(0)
+  await name.fill("Unpublished")
+  await panel.getByRole("button", { name: "Cancel" }).click()
   await expect(panel).toBeHidden()
+  await expect(alpha).toBeFocused()
+
+  // Changing selection reruns Python with the same open request.
+  const selection = table.getByRole("checkbox", { name: "Select row alpha" })
+  await selection.check()
+  await expect(page.getByText("Selected records: alpha", { exact: true })).toBeVisible()
+  await expect(selection).toBeChecked()
+  await expect(panel).toBeHidden()
+
+  await alpha.click()
+  await edit.click()
+  await expect(name).toHaveValue("Updated Alpha")
+  await expect(panel.getByText("Editing alpha in this session. Revision 1.")).toBeVisible()
+  await name.fill("Another draft")
+  await page.keyboard.press("Escape")
+  await expect(panel).toBeHidden()
+  await expect(alpha).toBeFocused()
+
+  await beta.press("Enter")
+  await edit.press("Enter")
+  await expect(name).toHaveValue("Beta")
+  await expect(panel.getByText("Editing beta in this session. Revision 0.")).toBeVisible()
+  await expect(table.getByText("Updated Alpha", { exact: true })).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(beta).toBeFocused()
+
+  // Navigating away removes the component roots but leaves the records in session state.
+  const visibility = page.getByRole("checkbox", { name: "Show record manager" })
+  const sheet = page.getByTestId("ssui-v2-sheet")
+  await visibility.press("Space")
+  await expect(sheet).toHaveCount(0)
+  await visibility.press("Space")
+  await expect(sheet).toBeAttached()
+  await expect(panel).toBeHidden()
+  await expect(table.getByText("Updated Alpha", { exact: true })).toBeVisible()
+  await alpha.click()
+  await edit.click()
+  await expect(name).toHaveValue("Updated Alpha")
 })

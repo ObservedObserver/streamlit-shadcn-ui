@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import islice
 import math
 from typing import Any, Callable, Iterable, Mapping, Optional, Union
 
@@ -16,6 +17,7 @@ from .._streamlit_compat import fail_if_trigger_in_form
 from ._common import boolean, enum_value
 
 RowId = Union[str, int]
+_MAX_ROWS = 1_000
 
 
 @dataclass(frozen=True)
@@ -56,7 +58,7 @@ def _cell(value: Any) -> Any:
 def _selection(value: Any) -> bool:
     return (
         isinstance(value, list)
-        and len(value) <= 1000
+        and len(value) <= _MAX_ROWS
         and all(isinstance(item, str) for item in value)
         and len(value) == len(set(value))
     )
@@ -104,11 +106,13 @@ def data_table(
     if on_select is not None and not callable(on_select):
         raise TypeError("on_select must be callable.")
     if hasattr(data, "to_dict"):
+        if hasattr(data, "__len__") and len(data) > _MAX_ROWS:
+            raise ValueError("Data Table supports up to 1,000 rows.")
         data = data.to_dict("records")
     if isinstance(data, (Mapping, str, bytes)):
         raise TypeError("data must be an iterable of row mappings.")
-    records = list(data)
-    if len(records) > 1000:
+    records = list(islice(data, _MAX_ROWS + 1))
+    if len(records) > _MAX_ROWS:
         raise ValueError("Data Table supports up to 1,000 rows.")
     if any(not isinstance(record, Mapping) for record in records):
         raise TypeError("Each row must be a mapping.")

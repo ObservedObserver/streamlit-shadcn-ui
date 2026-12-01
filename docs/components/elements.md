@@ -68,6 +68,13 @@ Streamlit ignores custom-component trigger values inside `st.form`. An
 Elements tree containing action nodes therefore fails closed in a form;
 state-only trees retain Streamlit's deferred form submission behavior.
 
+The [two-step report setup example](../../pages/ReportSetup.py) puts a
+state-only Elements tree in each native form. On Continue and Back, the app
+copies the answers into its own session draft so they survive removal of a
+step's widgets. A Field displays the validation error alongside the submitted
+name. Save writes the completed schedule once and moves to the confirmation
+page.
+
 Run the documentation app with an explicit IPv4 loopback address, then open
 the independent `V2 Elements` page at `http://127.0.0.1:8501/Elements`:
 
@@ -128,12 +135,16 @@ expansion. Disabling an already selected tab leaves its panel displayed and
 prevents selecting it again after navigating away. Reloading or remounting
 starts again from the Python defaults.
 
-Hidden panels remain mounted and are hidden by the underlying Base UI panel
-behavior. Their inputs retain values and nested panel state when reopened;
-hidden content is excluded from keyboard navigation. Python still builds
-all panels and receives their input values, so hiding a panel does not defer
-its Python work. Removing a node is different from hiding its panel and
-follows the existing keyed-node lifecycle.
+Base UI keeps hidden panels mounted. Their inputs retain values and nested
+panel state when reopened. Hidden content is excluded from keyboard
+navigation. Python builds all declared panels on each rerun. Removing a
+node follows the existing keyed-node lifecycle.
+
+Static tables and all six chart families are display-only nodes. Responsive
+charts mount when their Elements panel becomes visible so the chart can
+measure its parent, and unmount while the panel is hidden. Data in both
+visible and hidden panels counts toward the root's 2 MiB limit.
+See the [summary and detail tabs example](./charts.md).
 
 Scroll Area's height constrains a surrounding layout wrapper. Its generated
 control receives no custom sizing, padding, or appearance classes. It
