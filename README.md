@@ -21,17 +21,17 @@ pip install streamlit-shadcn-ui
 
 Python 3.10 or newer and Streamlit 1.60 or newer are required.
 
-The verified host combination for the 1.5.0 component changes is Streamlit
-1.60.0 with Starlette 1.3.1. When using Streamlit 1.60, pin that tested
-Starlette version:
+The component test suite runs on Streamlit 1.60.0 and 1.61.1 with Starlette
+1.3.1. To use the tested Streamlit 1.60 configuration, install all three
+packages together.
 
 ```sh
-pip install "streamlit==1.60.0" "starlette==1.3.1" streamlit-shadcn-ui
+pip install "streamlit==1.60.0" "starlette==1.3.1" "streamlit-shadcn-ui==1.6.0"
 ```
 
-Fresh resolution with Starlette 1.10.0 caused intermittent component-asset
-serving errors during acceptance. Other host combinations need separate
-verification; see the [release notes](docs/releases/1.5.0.md).
+During 1.5.0 acceptance, Streamlit 1.60.0 intermittently failed to serve
+component assets with Starlette 1.10.0. The same tests passed with Starlette
+1.3.1. See the [host compatibility findings](docs/p0-iteration-acceptance.md).
 
 ## Quick start
 
@@ -103,7 +103,7 @@ st.write(email.value, save.clicked)
 See the [Elements documentation](docs/components/elements.md), the
 [V2 technical assessment](docs/elements-v2-technical-assessment.md), and the
 [independent shadcn homepage-card use case](pages/Elements.py).
-Version 1.5.0 adds four component groups: nested
+Version 1.5.0 introduced nested
 [Elements containers](docs/components/elements.md#nested-panels-and-scroll-regions),
 [Item](docs/components/item.md), [Sheet](docs/components/sheet.md), and
 [Data Table](docs/components/data_table.md). The records example combines a
@@ -111,12 +111,13 @@ Data Table with a Sheet editor and saves edits back to the table. Data Table
 supports up to 1,000 local rows and remains a standalone widget. See the
 [composition matrix](docs/elements-support-matrix.md) for widget and Elements
 support.
-Current source adds `open_request` to Sheet and supports static tables and
-all six chart families inside Elements. These additions are available from
-source ahead of the next PyPI release. See the [summary and detail tabs](pages/Charts.py)
-and the [record editor](pages/DataTable.py) for working examples.
+Version 1.6.0 adds `open_request` to Sheet so a row action can open an
+editor directly. Elements now supports static tables and all six chart
+families. A two-step report form shows how to keep a draft while moving
+between steps. See the [record editor](pages/DataTable.py),
+[chart and table tabs](pages/Charts.py), and [report setup form](pages/ReportSetup.py).
 Release changes are recorded in the [changelog](CHANGELOG.md) and the
-[1.5.0 release notes](docs/releases/1.5.0.md).
+[1.6.0 release notes](docs/releases/1.6.0.md).
 
 The documentation app uses [Home.py](Home.py) as its explicit router. Its
 [product homepage](site_pages/Homepage.py), interactive

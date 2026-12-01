@@ -13,11 +13,12 @@ tracks additive 1.x APIs, including `ui.elements`, `ui.number_input`,
 `ui.combobox`, and `ui.input_group`. The latter three are also available as
 stateful nodes inside Elements trees.
 
-Charts add six standalone stateless APIs: `line_chart`, `area_chart`,
-`bar_chart`, `pie_chart`, `radar_chart`, and `radial_chart`. They accept records
-or DataFrames, return `None`, and use the generated shadcn Chart with Recharts.
-They do not expose Python callbacks or Elements nodes. See
-[Charts](components/charts.md) for the data contract and supported variants.
+The six chart functions (`line_chart`, `area_chart`, `bar_chart`, `pie_chart`,
+`radar_chart`, and `radial_chart`) accept records or DataFrames, return
+`None`, and render the generated shadcn Chart with Recharts. In 1.6.0, the
+Elements builder provides the same six methods plus `el.table` for static
+tables. Chart interactions stay in the browser. See the [chart data contract](components/charts.md)
+and [Elements table options](components/table.md#static-tables-in-elements).
 
 V2 is a conceptual catalog migration, not a source-compatible namespace swap.
 Ordinary V2 helper keys are optional and keyword-only. The library derives a
