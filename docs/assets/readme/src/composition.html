@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="scene-size" content="1080x730" />
+<meta name="icons" content="check" />
+<title>Composition paths</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@400..600&display=block" rel="stylesheet" />
+<link rel="stylesheet" href="scene.css" />
+<script src="kit.js"></script>
+<style>
+  #scene { width: 1080px; height: 730px; }
+  .dots { opacity: 0.6; mask-image: linear-gradient(180deg, #000, transparent 85%); }
+  .cols { position: absolute; left: 44px; right: 44px; top: 44px; display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+  .col h3 { margin: 8px 0 6px; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+  .col > p { margin: 0 0 18px; color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .code { font-size: 12px; }
+  .code pre { padding: 12px 16px 14px; }
+  .flow { position: relative; margin-top: 26px; display: grid; gap: 14px; }
+  .flow .boundary { padding: 18px 16px 14px; }
+  .native {
+    display: flex; align-items: center; gap: 10px; padding: 0 16px; height: 34px;
+    border-radius: 10px; background: var(--accent-soft); color: var(--muted);
+    font-size: 13px;
+  }
+  .native .mono { font-size: 11px; margin-left: auto; }
+  .one { padding: 22px 18px 18px; }
+</style>
+</head>
+<body>
+<div id="scene">
+  <div class="dots"></div>
+  <div class="cols">
+    <div class="col">
+      <div class="eyebrow">Helper calls</div>
+      <h3>One isolated component per call</h3>
+      <p>Each helper is its own V2 component. Mix them freely with native Streamlit elements and layout.</p>
+      <div class="code">
+<pre>email = ui.<span class="f">input</span>(<span class="s">"Email"</span>)
+st.<span class="f">caption</span>(<span class="s">"We never share it."</span>)  <span class="c"># native Streamlit</span>
+alerts = ui.<span class="f">switch</span>(<span class="s">"Email alerts"</span>, value=<span class="k">True</span>)
+saved = ui.<span class="f">button</span>(<span class="s">"Save"</span>)</pre>
+      </div>
+      <div class="flow">
+        <div class="boundary"><span class="tag">#shadow-root</span><ui-root id="h-input"></ui-root></div>
+        <div class="native">We never share it.<span class="mono">st.caption</span></div>
+        <div class="boundary"><span class="tag">#shadow-root</span><ui-root id="h-switch"></ui-root></div>
+        <div class="boundary"><span class="tag">#shadow-root</span><ui-root id="h-button"></ui-root></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="eyebrow">ui.elements</div>
+      <h3>One nested tree in one root</h3>
+      <p>Compose Card, Field, Tabs, Dialog, Sheet, and more as a typed tree that renders and updates together.</p>
+      <div class="code">
+<pre><span class="k">with</span> ui.<span class="f">elements</span>(key=<span class="s">"settings"</span>) <span class="k">as</span> el:
+    <span class="k">with</span> el.<span class="f">card</span>(key=<span class="s">"account"</span>):
+        <span class="k">with</span> el.<span class="f">card_header</span>():
+            el.<span class="f">heading</span>(<span class="s">"Account"</span>)
+            el.<span class="f">text</span>(<span class="s">"Manage your preferences."</span>, variant=<span class="s">"muted"</span>)
+        <span class="k">with</span> el.<span class="f">card_content</span>():
+            email = el.<span class="f">input</span>(<span class="s">"Email"</span>, key=<span class="s">"email"</span>)
+            alerts = el.<span class="f">switch</span>(<span class="s">"Email alerts"</span>, key=<span class="s">"alerts"</span>)
+        <span class="k">with</span> el.<span class="f">card_footer</span>():
+            save = el.<span class="f">button</span>(<span class="s">"Save"</span>, key=<span class="s">"save"</span>, stretch=<span class="k">True</span>)</pre>
+      </div>
+      <div class="flow">
+        <div class="boundary one"><span class="tag">#shadow-root · one React tree</span><ui-root id="tree"></ui-root></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const { card, field, input, switchControl, button } = UI
+  const heading = (text) => `<h3 class="${UI.cx("font-semibold tracking-tight text-foreground", "text-lg")}">${text}</h3>`
+  const text = (t) => `<p class="text-sm text-muted-foreground">${t}</p>`
+
+  UI.mount("#h-input", field("Email", input({ value: "ada@example.com" })))
+  UI.mount("#h-switch", field("Email alerts", switchControl(true), "horizontal"))
+  UI.mount("#h-button", button("Save"))
+
+  // Mirrors the README example: card_header, card_content, card_footer.
+  UI.mount("#tree", card({
+    title: heading("Account") + text("Manage your preferences."),
+    content: `<div style="display:grid;gap:16px">
+      ${field("Email", input({ value: "ada@example.com" }))}
+      ${field("Email alerts", switchControl(true), "horizontal")}
+    </div>`,
+    footer: button("Save", { stretch: true }),
+  }))
+
+  UI.define()
+</script>
+</body>
+</html>

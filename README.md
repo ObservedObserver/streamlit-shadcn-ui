@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ObservedObserver/streamlit-shadcn-ui/main/docs/assets/readme/hero-dark.png">
+  <img alt="streamlit-shadcn-ui: shadcn/ui components for Streamlit, shown as a dashboard with metric cards, a bar chart, a settings card with an open Select menu, and a data table" src="https://raw.githubusercontent.com/ObservedObserver/streamlit-shadcn-ui/main/docs/assets/readme/hero-light.png">
+</picture>
+
 # streamlit-shadcn-ui
 
 [![PyPI - Version](https://img.shields.io/pypi/v/streamlit-shadcn-ui)](https://pypi.org/project/streamlit-shadcn-ui/)
@@ -12,6 +17,11 @@ Components render without an iframe. Anchored and modal overlays stay in their
 own component ShadowRoot and use the browser top layer, so Select, Combobox,
 Dropdown Menu, Popover, Hover Card, Date Picker, Alert Dialog, and Elements
 Dialog, Sheet, or Tooltip are not clipped by the Streamlit layout.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ObservedObserver/streamlit-shadcn-ui/main/docs/assets/readme/rendering-dark.png">
+  <img alt="Comparison: in 0.x an iframe clips an open Select menu; in 1.x the component mounts in a ShadowRoot and the menu opens in the browser top layer above the next Streamlit element" src="https://raw.githubusercontent.com/ObservedObserver/streamlit-shadcn-ui/main/docs/assets/readme/rendering-light.png">
+</picture>
 
 ## Installation
 
@@ -129,12 +139,10 @@ executable documentation for the complete catalog.
 The production component path is deliberately kept recognizable and
 upgradable:
 
-```text
-Python API
-  -> Streamlit Components V2 adapter
-    -> owned generated shadcn component
-      -> Base UI behavior primitive
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ObservedObserver/streamlit-shadcn-ui/main/docs/assets/readme/architecture-dark.png">
+  <img alt="Architecture: Python API, then the Streamlit Components V2 adapter, then the owned generated shadcn component, then the Base UI behavior primitive; the selected value returns to Python on rerun" src="https://raw.githubusercontent.com/ObservedObserver/streamlit-shadcn-ui/main/docs/assets/readme/architecture-light.png">
+</picture>
 
 shadcn owns the component palette, radius, typography, focus rings, and
 interaction styling. Streamlit provides the surrounding light/dark color
@@ -146,6 +154,11 @@ helpers such as Card, Popover, and Collapsible accept documented text or data
 arguments. `ui.elements` is the opt-in aggregate path: its complete typed tree
 is rendered in one V2 root. Neither path accepts native Streamlit elements as
 React children.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ObservedObserver/streamlit-shadcn-ui/main/docs/assets/readme/composition-dark.png">
+  <img alt="Two composition paths: each helper call mounts its own ShadowRoot and can sit between native Streamlit elements; ui.elements renders a nested Card with header, fields, and footer as one React tree in one ShadowRoot" src="https://raw.githubusercontent.com/ObservedObserver/streamlit-shadcn-ui/main/docs/assets/readme/composition-light.png">
+</picture>
 
 See the [1.0 API decision](docs/adr/011-v2-1.0-python-api.md),
 [architecture plan](docs/v2-production-migration-plan.md), and
@@ -193,6 +206,16 @@ report setup in Chromium. See the [Components workflow](.github/workflows/compon
 The Python implementation lives in `streamlit_shadcn_ui/v2`, generated and
 adapted frontend source in `streamlit_shadcn_ui/frontend_v2`, and release
 assets in `streamlit_shadcn_ui/frontend_v2/dist`.
+
+The README illustrations in `docs/assets/readme` are rendered from the HTML
+scenes in `docs/assets/readme/src`. Components in those scenes use the class
+strings of the generated shadcn source inside a ShadowRoot that loads the built
+package stylesheet. After `pnpm build`, regenerate the light and dark images:
+
+```sh
+cd streamlit_shadcn_ui/frontend_v2
+node scripts/render-readme-assets.mjs
+```
 
 ## References
 

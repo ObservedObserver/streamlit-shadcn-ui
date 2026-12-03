@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="scene-size" content="1280x640" />
+<title>streamlit-shadcn-ui hero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@400..600&display=block" rel="stylesheet" />
+<link rel="stylesheet" href="scene.css" />
+<script src="kit.js"></script>
+<style>
+  #scene { width: 1280px; height: 640px; }
+  .glow {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(60% 70% at 78% 45%, oklch(0.646 0.222 41.116 / 0.07), transparent 70%),
+      radial-gradient(40% 50% at 95% 90%, oklch(0.6 0.118 184.704 / 0.08), transparent 70%);
+  }
+  :root[data-theme="dark"] .glow {
+    background:
+      radial-gradient(60% 70% at 78% 45%, oklch(0.488 0.243 264.376 / 0.16), transparent 70%),
+      radial-gradient(40% 50% at 95% 90%, oklch(0.696 0.17 162.48 / 0.08), transparent 70%);
+  }
+  .dots { mask-image: radial-gradient(80% 90% at 70% 50%, #000 30%, transparent 85%); }
+
+  .copy { position: absolute; left: 72px; top: 76px; width: 470px; z-index: 2; }
+  .copy h1 {
+    margin: 18px 0 0; font-size: 46px; line-height: 1.05; font-weight: 600; white-space: nowrap;
+    letter-spacing: -0.035em;
+  }
+  .copy h1 .for { display: block; color: var(--muted); font-weight: 500; }
+  .copy p {
+    margin: 18px 0 0; font-size: 18px; line-height: 1.5; color: var(--muted);
+    letter-spacing: -0.005em; max-width: 430px;
+  }
+  .copy p b { color: var(--fg); font-weight: 500; }
+  .code { margin-top: 28px; width: 430px; box-shadow: 0 1px 2px oklch(0 0 0 / 0.04); }
+  .install {
+    margin-top: 14px; display: inline-flex; align-items: center; gap: 10px;
+    height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--surface); font-size: 13px; color: var(--fg);
+  }
+  .install .c { user-select: none; }
+  .logo-dot { display:inline-block; width:8px; height:8px; border-radius:99px; background: var(--streamlit); margin-right: 2px; }
+
+  /* 2.5D stage */
+  .stage {
+    position: absolute; left: 540px; top: 0; width: 760px; height: 640px;
+    perspective: 2400px; perspective-origin: 50% 30%;
+  }
+  .board {
+    position: absolute; left: -10px; top: 30px; width: 900px;
+    transform-style: preserve-3d;
+    transform: scale(0.78) rotateX(36deg) rotateZ(-20deg);
+    transform-origin: 50% 50%;
+  }
+  .app {
+    position: relative; width: 900px; padding: 18px; border-radius: 18px;
+    background: var(--surface); border: 1px solid var(--line);
+    box-shadow: 0 40px 80px -20px var(--ground), 0 0 0 1px var(--line);
+    transform-style: preserve-3d;
+  }
+  .app-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 30px; padding: 0 4px 14px; color: var(--muted); font-size: 13px;
+  }
+  .app-bar b { color: var(--fg); font-weight: 600; font-size: 18px; letter-spacing: -0.02em; }
+  .app-bar .dots3 { display: flex; gap: 3px; }
+  .app-bar .dots3 i { width: 4px; height: 4px; border-radius: 9px; background: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; transform-style: preserve-3d; }
+  .span2 { grid-column: span 2; }
+
+  .float { position: absolute; transform-style: preserve-3d; }
+  .ground {
+    position: absolute; border-radius: 16px; background: var(--ground);
+    filter: blur(18px); opacity: 0.9;
+  }
+  .menu { width: 252px; transform: translateZ(90px); }
+  .menu-ground { width: 236px; height: 120px; transform: translateZ(1px); }
+</style>
+</head>
+<body>
+<div id="scene">
+  <div class="glow"></div>
+  <div class="dots"></div>
+
+  <div class="copy">
+    <ui-root id="eyebrow"></ui-root>
+    <h1>streamlit-shadcn-ui</h1>
+    <p><b>shadcn/ui components for Streamlit.</b> Native Shadow DOM rendering, no iframes, Python values in and out.</p>
+    <div class="code">
+      <div class="code-head"><i></i><i></i><i></i><span>app.py</span></div>
+<pre><span class="k">import</span> streamlit_shadcn_ui <span class="k">as</span> ui
+
+plan = ui.<span class="f">select</span>(<span class="s">"Plan"</span>, [<span class="s">"Starter"</span>, <span class="s">"Pro"</span>, <span class="s">"Team"</span>])
+alerts = ui.<span class="f">switch</span>(<span class="s">"Email alerts"</span>, value=<span class="k">True</span>)
+
+<span class="k">if</span> ui.<span class="f">button</span>(<span class="s">"Save changes"</span>):
+    save(plan, alerts)</pre>
+    </div>
+    <div class="install mono"><span class="c">$</span> pip install streamlit-shadcn-ui</div>
+  </div>
+
+  <div class="stage">
+    <div class="board">
+      <div class="app">
+        <div class="app-bar"><b>Revenue overview</b><span class="dots3"><i></i><i></i><i></i></span></div>
+        <div class="grid">
+          <ui-root id="m1"></ui-root>
+          <ui-root id="m2"></ui-root>
+          <ui-root id="m3"></ui-root>
+          <ui-root id="settings"></ui-root>
+          <ui-root id="chart" class="span2"></ui-root>
+          <ui-root id="team"></ui-root>
+          <ui-root id="table" class="span2"></ui-root>
+        </div>
+      </div>
+      <div class="ground menu-ground"></div>
+      <div class="float menu"><ui-root id="menu"></ui-root></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const {
+    badge, metricCard, card, barChart, switchControl, label, selectTrigger, selectContent,
+    button, table, avatar, avatarGroup, progress, tabs,
+  } = UI
+
+  UI.mount("#eyebrow", badge("Built on Streamlit Components V2", "outline"))
+
+  UI.mount("#m1", metricCard({ label: "Total revenue", value: "$45,231", delta: "+20.1%", description: "Trending up this month" }))
+  UI.mount("#m2", metricCard({ label: "Subscriptions", value: "+2,350", delta: "+18.2%", description: "Compared with last quarter" }))
+  UI.mount("#m3", metricCard({ label: "Active now", value: "573", delta: "+201", description: "Across 12 workspaces" }))
+
+  UI.mount("#chart", card({
+    title: "Monthly revenue",
+    description: "January – June 2026",
+    action: tabs(["Bar", "Line"], 0),
+    content: barChart(
+      [[186, 305, 237, 273, 209, 314], [80, 200, 120, 190, 130, 240]],
+      { height: 128, labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"] }
+    ),
+  }))
+
+  const { field } = UI
+  UI.mount("#settings", card({
+    title: "Notifications",
+    description: "Choose what you hear about.",
+    content: `<div style="display:grid;gap:14px">
+      ${field("Email alerts", switchControl(true), "horizontal")}
+      ${field("Weekly digest", switchControl(false), "horizontal")}
+      ${field("Plan", selectTrigger("Pro", { open: true }))}
+    </div>`,
+    footer: `<div style="display:flex;gap:8px;justify-content:flex-end;width:100%">${button("Cancel", { variant: "outline" })}${button("Save changes")}</div>`,
+  }))
+
+  const who = (initials, name) =>
+    `<div style="display:flex;align-items:center;gap:8px">${avatar(initials, "sm")}<span>${name}</span></div>`
+  UI.mount("#table", card({
+    title: "Recent orders",
+    action: button("View all", { variant: "outline", size: "sm", iconEnd: "arrow-right" }),
+    content: table(
+      ["Customer", "Status", "Plan", "Amount"],
+      [
+        [who("OM", "Olivia Martin"), badge("Paid", "secondary"), "Team", "$1,999.00"],
+        [who("JL", "Jackson Lee"), badge("Pending", "outline"), "Pro", "$39.00"],
+        [who("IN", "Isabella Nguyen"), badge("Refunded", "destructive"), "Pro", "$299.00"],
+      ]
+    ),
+  }))
+
+  UI.mount("#team", card({
+    title: "Rollout",
+    description: "Components V2 migration",
+    content: `<div style="display:grid;gap:14px">
+      ${avatarGroup(["AL", "MK", "SR", "+4"])}
+      <div style="display:grid;gap:8px">${progress(82)}<div style="display:flex;justify-content:space-between">${badge("On track", "secondary")}${badge("82%", "outline")}</div></div>
+    </div>`,
+  }))
+
+  UI.mount("#menu", selectContent(["Starter", "Pro", "Team", "Enterprise"], { selected: 1, highlighted: 2, width: 252 }))
+
+  UI.define()
+
+  // Anchor the floating menu under the Plan trigger, measured before the
+  // board is tilted.
+  UI.layout(() => {
+  const board = document.querySelector(".board")
+  const tilt = board.style.transform
+  board.style.transform = "none"
+  const b = board.getBoundingClientRect()
+  const trigger = document.querySelector("#settings").shadowRoot.querySelector("[data-slot=select-trigger]").getBoundingClientRect()
+  board.style.transform = tilt
+  const menu = document.querySelector(".menu")
+  const ground = document.querySelector(".menu-ground")
+  menu.style.left = trigger.left - b.left + "px"
+  menu.style.top = trigger.bottom - b.top + 46 + "px"
+  menu.style.width = trigger.width + "px"
+  document.querySelector("#menu").shadowRoot.querySelector("[data-slot=select-content]").style.setProperty("--anchor-width", trigger.width + "px")
+  ground.style.left = trigger.left - b.left + 10 + "px"
+  ground.style.top = trigger.bottom - b.top + 60 + "px"
+  ground.style.width = trigger.width - 20 + "px"
+  })
+</script>
+</body>
+</html>

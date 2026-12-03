@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="scene-size" content="1120x520" />
+<meta name="icons" content="braces key-round refresh-cw sun-moon keyboard accessibility move layers" />
+<title>Architecture diagram</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@400..600&display=block" rel="stylesheet" />
+<link rel="stylesheet" href="scene.css" />
+<script src="kit.js"></script>
+<style>
+  #scene { width: 1120px; height: 520px; }
+  .dots { mask-image: linear-gradient(180deg, #000, transparent 90%); opacity: 0.7; }
+  .head { position: absolute; left: 48px; right: 48px; top: 44px; }
+  .head h2 { margin: 8px 0 0; font-size: 30px; font-weight: 600; letter-spacing: -0.025em; }
+  .head p { margin: 8px 0 0; color: var(--muted); font-size: 16px; line-height: 1.45; }
+  .row { position: absolute; left: 48px; right: 48px; top: 172px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 44px; align-items: stretch; }
+  .arrows { position: absolute; inset: 0; pointer-events: none; }
+  .arrows path, .arrows line { stroke: var(--line-strong); stroke-width: 1.5; fill: none; }
+  .arrows .head-fill { fill: var(--line-strong); stroke: none; }
+  .arrows text { fill: var(--muted); font-size: 13px; font-family: "Geist Mono", ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+  <div class="dots"></div>
+  <div class="head">
+    <div class="eyebrow">Architecture</div>
+    <h2>One Python call, four recognizable layers</h2>
+    <p>Each layer stays recognizable and upgradable. shadcn owns the look; Streamlit supplies color scheme, language, and direction.</p>
+  </div>
+
+  <div class="row">
+    <ui-root id="py" fill></ui-root>
+    <ui-root id="adapter" fill></ui-root>
+    <ui-root id="shadcn" fill></ui-root>
+    <ui-root id="baseui" fill></ui-root>
+  </div>
+
+  <svg class="arrows" width="1120" height="520" viewBox="0 0 1120 520">
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" class="head-fill"></path>
+      </marker>
+    </defs>
+    <g id="forward"></g>
+    <path id="back" marker-end="url(#ah)"></path>
+    <text id="back-label" text-anchor="middle"></text>
+  </svg>
+</div>
+
+<script>
+  const { card, badge, selectTrigger, button, icon } = UI
+  const mono = (html) =>
+    `<pre style="margin:0;font-family:'Geist Mono',ui-monospace,monospace;font-size:12px;line-height:1.7;white-space:pre">${html}</pre>`
+  const kw = (t) => `<span style="color:var(--chart-3)">${t}</span>`
+  const str = (t) => `<span style="color:var(--chart-2)">${t}</span>`
+  const fn = (t) => `<span style="color:var(--chart-1)">${t}</span>`
+  const stack = (html) => `<div style="display:grid;gap:10px">${html}</div>`
+  const wrap = (html) => `<div style="display:flex;flex-wrap:wrap;gap:6px">${html}</div>`
+  const line = (name, text) =>
+    `<div style="display:flex;align-items:center;gap:8px;color:var(--muted-foreground)">${icon(name, "size-4")}<span>${text}</span></div>`
+
+  UI.mount("#py", card({
+    title: "Python API",
+    description: "01 · Typed helpers.",
+    fill: true,
+    content: stack(
+      mono(`plan = ui.${fn("select")}(
+    ${str('"Plan"')},
+    plans,
+    key=${str('"plan"')},
+)`) + wrap(badge("Choice", "secondary") + badge("MenuItem", "secondary") + badge("format_func", "secondary"))
+    ),
+  }))
+
+  UI.mount("#adapter", card({
+    title: "Streamlit adapter",
+    description: "02 · State and reruns.",
+    fill: true,
+    content: stack(
+      line("braces", "Props as JSON") +
+      line("key-round", "Stable identity") +
+      line("refresh-cw", "Value on rerun") +
+      line("sun-moon", "Theme and locale")
+    ),
+  }))
+
+  UI.mount("#shadcn", card({
+    title: "shadcn component",
+    description: "03 · Checked-in source.",
+    fill: true,
+    content: stack(
+      selectTrigger("Pro") +
+      `<div style="display:flex;gap:6px">${button("Cancel", { variant: "outline", size: "sm" })}${button("Save", { size: "sm" })}</div>` +
+      wrap(badge("base-nova", "secondary") + badge("neutral", "secondary"))
+    ),
+  }))
+
+  UI.mount("#baseui", card({
+    title: "Base UI primitive",
+    description: "04 · Behavior and a11y.",
+    fill: true,
+    content: stack(
+      line("keyboard", "Keyboard, focus") +
+      line("accessibility", "ARIA semantics") +
+      line("move", "Positioning") +
+      line("layers", "Top-layer overlays")
+    ),
+  }))
+
+  UI.define()
+
+  // Arrows between cards and the return path, measured from the layout.
+  UI.layout(() => {
+  const roots = [...document.querySelectorAll(".row ui-root")].map((el) => el.getBoundingClientRect())
+  const fwd = document.getElementById("forward")
+  const labels = ["props", "render", "behavior"]
+  roots.slice(0, -1).forEach((r, i) => {
+    const next = roots[i + 1]
+    const y = r.top + 40
+    fwd.insertAdjacentHTML(
+      "beforeend",
+      `<line x1="${r.right + 8}" y1="${y}" x2="${next.left - 8}" y2="${y}" marker-end="url(#ah)"></line>` +
+        ""
+    )
+  })
+  const first = roots[0]
+  const last = roots[roots.length - 1]
+  const by = first.bottom + 44
+  document.getElementById("back").setAttribute(
+    "d",
+    `M ${last.left + last.width / 2} ${last.bottom + 8} V ${by - 12} Q ${last.left + last.width / 2} ${by} ${last.left + last.width / 2 - 12} ${by} H ${first.left + first.width / 2 + 12} Q ${first.left + first.width / 2} ${by} ${first.left + first.width / 2} ${by - 12} V ${first.bottom + 10}`
+  )
+  const t = document.getElementById("back-label")
+  t.setAttribute("x", (first.left + last.right) / 2)
+  t.setAttribute("y", by + 22)
+  t.textContent = "user picks “Team”  →  widget value  →  script reruns  →  plan == \"Team\""
+  })
+</script>
+</body>
+</html>

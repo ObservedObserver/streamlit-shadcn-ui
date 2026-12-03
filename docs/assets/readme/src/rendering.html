@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="scene-size" content="1080x620" />
+<meta name="icons" content="x check layers" />
+<title>Rendering comparison</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@400..600&display=block" rel="stylesheet" />
+<link rel="stylesheet" href="scene.css" />
+<script src="kit.js"></script>
+<style>
+  #scene { width: 1080px; height: 620px; }
+  .dots { opacity: 0.6; mask-image: linear-gradient(180deg, #000, transparent 85%); }
+  .cols { position: absolute; left: 44px; right: 44px; top: 44px; display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+  .col h3 { margin: 8px 0 6px; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+  .col p { margin: 0 0 20px; color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .page {
+    position: relative; height: 410px; padding: 22px 24px; border-radius: 16px;
+    background: var(--surface); border: 1px solid var(--line);
+  }
+  .page-title { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 18px; }
+  .frame { position: relative; height: 112px; padding: 14px 16px; margin-bottom: 18px; }
+  .frame.clip { overflow: hidden; }
+  .frame-wrap { position: relative; }
+  .frame-wrap > .tag { position: absolute; top: -12px; left: 14px; z-index: 6; }
+  .ghost {
+    position: absolute; z-index: 6; border-radius: 0 0 10px 10px;
+    border: 1.5px dashed oklch(0.577 0.245 27.325 / 0.65); border-top: 0;
+    background: repeating-linear-gradient(135deg, oklch(0.577 0.245 27.325 / 0.10) 0 6px, transparent 6px 12px);
+    display: flex; align-items: flex-end; justify-content: flex-end; padding: 8px 10px;
+    font-family: "Geist Mono", monospace; font-size: 12px; color: oklch(0.577 0.245 27.325);
+  }
+  :root[data-theme="dark"] .ghost { color: oklch(0.704 0.191 22.216); background-color: oklch(0.175 0 0 / 0.6); }
+  .ghost { background-color: oklch(1 0 0 / 0.7); }
+  .scrollbar { position: absolute; right: 4px; top: 10px; width: 5px; height: 60px; border-radius: 9px; background: var(--line-strong); }
+  .native { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .native .r { display: grid; grid-template-columns: 1.2fr 1fr 1fr; height: 32px; border-bottom: 1px solid var(--line); }
+  .native .r:last-child { border-bottom: 0; }
+  .native .r i { margin: 12px 14px; border-radius: 4px; background: var(--line); }
+  .native .r.h { background: var(--accent-soft); }
+  .native-tag { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; color: var(--muted); font-size: 12px; font-family: "Geist Mono", monospace; }
+  .island { position: relative; z-index: 5; }
+  .note {
+    position: absolute; display: flex; align-items: center; gap: 6px; font-size: 12px;
+    font-family: "Geist Mono", monospace; color: var(--muted); white-space: nowrap;
+  }
+  .note.bad { color: oklch(0.577 0.245 27.325); }
+  :root[data-theme="dark"] .note.bad { color: oklch(0.704 0.191 22.216); }
+  .note svg { width: 14px; height: 14px; }
+  .top-layer {
+    position: absolute; border: 1.5px dashed var(--line-strong); border-radius: 14px; pointer-events: none;
+  }
+  .top-layer { z-index: 6; }
+  .top-layer .tag { position: absolute; bottom: -12px; right: 14px; }
+</style>
+</head>
+<body>
+<div id="scene">
+  <div class="dots"></div>
+  <div class="cols">
+    <div class="col">
+      <div class="eyebrow">0.x · iframe component</div>
+      <h3>Menus stop at the iframe edge</h3>
+      <p>Each component lived in a fixed-height iframe. Dropdowns, popovers, and dialogs could not escape it, and themes had to be bridged by hand.</p>
+      <div class="page">
+        <div class="page-title">Billing settings</div>
+        <div class="frame-wrap"><span class="tag">&lt;iframe height="112"&gt;</span>
+        <div class="frame boundary clip" id="old-frame">
+          <div class="scrollbar"></div>
+          <ui-root id="old" class="island"></ui-root>
+        </div></div>
+        <div class="native-tag"><span>st.dataframe</span></div>
+        <div class="native"><div class="r h"><i></i><i></i><i></i></div><div class="r"><i></i><i></i><i></i></div><div class="r"><i></i><i></i><i></i></div><div class="r"><i></i><i></i><i></i></div></div>
+        <div class="note bad" style="left:24px;bottom:16px" id="old-note"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="eyebrow">1.x · Streamlit Components V2</div>
+      <h3>Overlays render in the browser top layer</h3>
+      <p>Components mount in an isolated ShadowRoot on the page itself. Select, Popover, Dialog, and Sheet open above the layout without being clipped.</p>
+      <div class="page" id="new-page">
+        <div class="page-title">Billing settings</div>
+        <div class="frame boundary" id="new-frame">
+          <span class="tag">#shadow-root</span>
+          <ui-root id="new" class="island"></ui-root>
+        </div>
+        <div class="native-tag"><span>st.dataframe</span></div>
+        <div class="native"><div class="r h"><i></i><i></i><i></i></div><div class="r"><i></i><i></i><i></i></div><div class="r"><i></i><i></i><i></i></div><div class="r"><i></i><i></i><i></i></div></div>
+        <div class="note" style="left:24px;bottom:16px" id="new-note"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const { field, selectTrigger, selectContent, icon } = UI
+  const options = ["Starter", "Pro", "Team", "Enterprise"]
+  const planField = (menu) =>
+        field("Plan", `<div style="position:relative">${selectTrigger("Pro", { open: true })}<div style="position:absolute;left:0;right:0;top:calc(100% + 4px)">${menu}</div></div>`)
+
+  UI.mount("#old", planField(selectContent(options, { selected: 1 })))
+  UI.mount("#new", planField(selectContent(options, { selected: 1, highlighted: 2 })))
+  document.getElementById("old-note").innerHTML = icon("x") + "menu clipped · page cannot scroll it into view"
+  document.getElementById("new-note").innerHTML = icon("check") + "menu above st.dataframe · inherits light/dark theme"
+  UI.define()
+
+  // Outline the open menu on the V2 side to mark the top layer.
+  UI.layout(() => {
+  const page = document.getElementById("new-page").getBoundingClientRect()
+  const menu = document.querySelector("#new").shadowRoot.querySelector("[data-slot=select-content]").getBoundingClientRect()
+  const box = document.createElement("div")
+  box.className = "top-layer"
+  box.style.left = menu.left - page.left - 8 + "px"
+  box.style.top = menu.top - page.top - 8 + "px"
+  box.style.width = menu.width + 16 + "px"
+  box.style.height = menu.height + 16 + "px"
+  box.innerHTML = '<span class="tag">browser top layer</span>'
+  document.getElementById("new-page").appendChild(box)
+
+  // Show the part of the 0.x menu that the iframe cuts off.
+  const oldPage = document.getElementById("old-frame").closest(".page")
+  const op = oldPage.getBoundingClientRect()
+  const frame = document.getElementById("old-frame").getBoundingClientRect()
+  const oldMenu = document.querySelector("#old").shadowRoot.querySelector("[data-slot=select-content]").getBoundingClientRect()
+  const ghost = document.createElement("div")
+  ghost.className = "ghost"
+  ghost.style.left = oldMenu.left - op.left + "px"
+  ghost.style.top = frame.bottom - op.top + "px"
+  ghost.style.width = oldMenu.width + "px"
+  ghost.style.height = oldMenu.bottom - frame.bottom + "px"
+  ghost.textContent = "hidden by the iframe"
+  oldPage.appendChild(ghost)
+  })
+</script>
+</body>
+</html>
